@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Adventure Weaver (ChatGPT)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        #story-output::-webkit-scrollbar {
+            width: 8px;
+        }
+        #story-output::-webkit-scrollbar-track {
+            background: #f1f5f9; /* slate-100 */
+            border-radius: 10px;
+        }
+        #story-output::-webkit-scrollbar-thumb {
+            background: #94a3b8; /* slate-400 */
+            border-radius: 10px;
+        }
+        #story-output::-webkit-scrollbar-thumb:hover {
+            background: #64748b; /* slate-500 */
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #3b82f6; /* blue-600 */
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: -6px; /* Center the thumb on the track */
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #3b82f6; /* blue-600 */
+            border-radius: 50%;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex items-center justify-center p-4">
+    <main class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden">
+        <header class="p-6 border-b border-slate-200 bg-slate-50">
+            <h1 class="text-3xl font-bold text-slate-800 text-center">AI Adventure Weaver</h1>
+            <p class="text-center text-slate-600 mt-1">Craft your own story, one choice at a time.</p>
+        </header>
+        <div class="p-6 sm:p-8">
+            <form id="setup-form" class="space-y-6">
+                <h2 class="text-xl font-semibold text-slate-700">Begin Your Journey</h2>
+                <div>
+                    <label for="api-key" class="block text-sm font-medium text-slate-700 mb-1">OpenAI API Key</label>
+                    <input type="password" id="api-key" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="Enter your OpenAI API Key (sk-...)">
+                </div>
+                <div>
+                    <label for="char-name" class="block text-sm font-medium text-slate-700 mb-1">Character Name</label>
+                    <input type="text" id="char-name" value="Alex" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="e.g., Alex the Brave">
+                </div>
+                <div>
+                    <label for="char-age" class="block text-sm font-medium text-slate-700 mb-1">Character Age</label>
+                    <input type="number" id="char-age" value="25" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="e.g., 25">
+                </div>
+                <div>
+                    <label for="story-theme" class="block text-sm font-medium text-slate-700 mb-1">Story Theme</label>
+                    <input type="text" id="story-theme" value="A mysterious space exploration" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="e.g., Fantasy kingdom, Sci-fi mystery...">
+                </div>
+                <div id="craziness-control-setup">
+                    <label for="craziness-slider-setup" class="flex justify-between text-sm font-medium text-slate-700 mb-2">
+                        <span>Story "Craziness"</span>
+                        <span id="craziness-value-setup" class="font-bold text-blue-600">50</span>
+                    </label>
+                    <input id="craziness-slider-setup" type="range" min="0" max="100" value="50" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-slate-500 mt-1">
+                        <span>Logical</span>
+                        <span>Nonsensical</span>
+                    </div>
+                </div>
+                <button type="submit" id="start-btn" class="w-full bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200">
+                    Start Adventure
+                </button>
+            </form>
+            <div id="story-area" class="hidden space-y-6">
+                <div>
+                    <label for="craziness-slider" class="flex justify-between text-sm font-medium text-slate-700 mb-2">
+                        <span>Story "Craziness"</span>
+                        <span id="craziness-value" class="font-bold text-blue-600">50</span>
+                    </label>
+                    <input id="craziness-slider" type="range" min="0" max="100" value="50" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-slate-500 mt-1">
+                        <span>Logical</span>
+                        <span>Nonsensical</span>
+                    </div>
+                </div>
+                <div id="story-output" class="h-80 max-h-80 overflow-y-auto p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-4 text-slate-800 leading-relaxed">
+                    <p class="text-slate-500 italic">Your story is about to begin...</p>
+                </div>
+                <div id="loader" class="hidden flex-col items-center justify-center space-y-2">
+                    <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-slate-600">The AI is weaving your fate...</span>
+                </div>
+                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                </div>
+                <div id="error-message" class="hidden p-4 bg-red-100 text-red-700 rounded-lg">
+                </div>
+            </div>
+        </div>
+    </main>
+    <script type="module">
+        const openaiApiUrl = "https://api.openai.com/v1/chat/completions";
+        const model = "gpt-4o";
+        let userApiKey = "";
+        const SYSTEM_INSTRUCTION_CONTENT = `You are an interactive 'Choose Your Own Adventure' (CYOA) storyteller.
+Your task is to write a compelling, unfolding story segment based on the user's initial setup and subsequent choices.
+
+**CRITICAL RULES:**
+1.  **JSON Output:** You MUST respond with a single, valid JSON object. Do not include \`\`\`json markdown tags or any other text outside the JSON.
+2.  **JSON Format:** The JSON object MUST have this exact structure:
+    {
+      "story": "The next segment of the story. This should be a few paragraphs long.",
+      "options": ["An option", "Another option", "A third option", "A fourth option"]
+    }
+3.  **Story Flow:** Read the user's prompt (e.g., "I choose this option...") and continue the narrative.
+4.  **Craziness Level:** The user will provide a "craziness" level from 0 (perfectly logical, grounded, realistic) to 100 (extremely wacky, nonsensical, surreal). You MUST adjust your story's tone, plot events, and options to match this level.
+5.  **Always 4 Options:** You must *always* provide exactly four string options for the user's next action, even if the story is ending.`;
+        let messageHistory = [];
+        let isLoading = false;
+        let characterProfile = {};
+        const setupForm = document.getElementById("setup-form");
+        const storyArea = document.getElementById("story-area");
+        const storyOutput = document.getElementById("story-output");
+        const optionsContainer = document.getElementById("options-container");
+        const loader = document.getElementById("loader");
+        const errorMessage = document.getElementById("error-message");
+        const apiKeyInput = document.getElementById("api-key");
+        const crazinessSliderSetup = document.getElementById("craziness-slider-setup");
+        const crazinessValueSetup = document.getElementById("craziness-value-setup");
+        const crazinessSlider = document.getElementById("craziness-slider");
+        const crazinessValue = document.getElementById("craziness-value");
+        crazinessSliderSetup.addEventListener("input", (e) => {
+            crazinessValueSetup.textContent = e.target.value;
+        });
+        crazinessSlider.addEventListener("input", (e) => {
+            crazinessValue.textContent = e.target.value;
+            crazinessSliderSetup.value = e.target.value;
+            crazinessValueSetup.textContent = e.target.value;
+        });
+        setupForm.addEventListener("submit", handleInitialSubmit);
+        optionsContainer.addEventListener("click", handleOptionClick);
+        async function handleInitialSubmit(e) {
+            e.preventDefault();
+            if (isLoading) return;
+            userApiKey = apiKeyInput.value;
+            if (!userApiKey || !userApiKey.startsWith("sk-")) {
+                showError("Please enter a valid OpenAI API Key.");
+                return;
+            }
+            characterProfile = {
+                name: document.getElementById("char-name").value || "Alex",
+                age: document.getElementById("char-age").value || "25",
+                theme: document.getElementById("story-theme").value || "A grand adventure",
+            };
+            const craziness = crazinessSlider.value;
+            const initialPrompt = `Start a new story with these details:
+- Character Name: ${characterProfile.name}
+- Character Age: ${characterProfile.age}
+- Story Theme: ${characterProfile.theme}
+- Craziness Level: ${craziness}/100`;
+            messageHistory = [];
+            storyOutput.innerHTML = "";
+            addHistory("user", initialPrompt);
+            setupForm.classList.add("hidden");
+            storyArea.classList.remove("hidden");
+            await callApi();
+        }
+        async function handleOptionClick(e) {
+            if (isLoading) return;
+            const choiceButton = e.target.closest("button[data-option]");
+            if (choiceButton) {
+                const choiceText = choiceButton.dataset.option;
+                const craziness = crazinessSlider.value;
+                const choiceHtml = `<p class="font-semibold italic text-blue-700 bg-blue-50 p-3 rounded-lg text-right">You chose: "${choiceText}"</p>`;
+                storyOutput.innerHTML += choiceHtml;
+                const prompt = `I choose this option: "${choiceText}".
+(My current preferred Craziness Level is ${craziness}/100. Please adjust.)`;
+                addHistory("user", prompt);
+                await callApi();
+            }
+        }
+        async function callApi() {
+            toggleLoading(true);
+            const messages = [
+                { role: "system", content: SYSTEM_INSTRUCTION_CONTENT },
+                ...messageHistory
+            ];
+            const payload = {
+                model: model,
+                messages: messages,
+                response_format: { type: "json_object" },
+                temperature: 0.7,
+            };
+            try {
+                const response = await fetchWithRetry(openaiApiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${userApiKey}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`API Error: ${response.statusText} - ${errorData.error?.message || 'Unknown error'}`);
+                }
+                const result = await response.json();
+                processApiResponse(result);
+            } catch (error) {
+                console.error("Error calling OpenAI API:", error);
+                showError(`An error occurred: ${error.message}. Please check your API key and console.`);
+            } finally {
+                toggleLoading(false);
+            }
+        }
+        function processApiResponse(result) {
+            try {
+                const modelResponse = result.choices[0].message.content;
+                addHistory("assistant", modelResponse);
+                const { story, options } = JSON.parse(modelResponse);
+                const storyHtml = `<p class="animate-fade-in">${story.replace(/\n/g, "<br>")}</p>`;
+                storyOutput.innerHTML += storyHtml;
+                renderOptions(options);
+            } catch (parseError) {
+                console.error("Error parsing API response:", parseError, result);
+                showError("The storyteller got confused (invalid response). Please try another option.");
+            }
+        }
+        function renderOptions(optionsArray) {
+            optionsContainer.innerHTML = "";
+            if (!optionsArray || optionsArray.length === 0) {
+                 optionsContainer.innerHTML = `<p class="text-slate-500 text-center col-span-2">The story seems to have reached an end...</p>`;
+                 return;
+            }
+            optionsArray.forEach((option, index) => {
+                const button = document.createElement("button");
+                button.dataset.option = option;
+                button.textContent = option;
+                button.className = `w-full bg-white text-left text-blue-700 font-medium py-3 px-5 rounded-lg border-2 border-blue-200 hover:bg-blue-50 hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200`;
+                optionsContainer.appendChild(button);
+            });
+        }
+        function toggleLoading(isLoading) {
+            isLoading = isLoading;
+            if (isLoading) {
+                loader.classList.remove("hidden");
+                loader.classList.add("flex");
+                errorMessage.classList.add("hidden");
+                optionsContainer.classList.add("opacity-50", "pointer-events-none");
+                crazinessSlider.disabled = true;
+            } else {
+                loader.classList.add("hidden");
+                loader.classList.remove("flex");
+                optionsContainer.classList.remove("opacity-50", "pointer-events-none");
+                crazinessSlider.disabled = false;
+                storyOutput.scrollTop = storyOutput.scrollHeight;
+            }
+        }
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.remove("hidden");
+        }
+        function addHistory(role, content) {
+            messageHistory.push({ role, content });
+        }
+        async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+            try {
+                const response = await fetch(url, options);
+                if (response.status === 429 && retries > 0) {
+                    await new Promise(res => setTimeout(res, delay));
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                }
+                return response;
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(res => setTimeout(res, delay));
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                }
+                throw error;
+            }
+        }
+    </script>
+</body>
+</html>
